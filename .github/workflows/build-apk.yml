@@ -16,13 +16,17 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: |
-          set -o pipefail
-          ./gradlew assembleDebug testDebugUnitTest --no-daemon 2>&1 | tee build-output.log || {
-            tail -80 build-output.log | while IFS= read -r line; do
+          set +e
+          ./gradlew assembleDebug testDebugUnitTest --no-daemon --stacktrace > build-output.log 2>&1
+          result=$?
+          tail -100 build-output.log
+          if [ "$result" -ne 0 ]; then
+            echo "::error::Gradle exit code $result"
+            grep -E '(^e: |^\* What went wrong:|^> | error:|^Caused by:|^FAILURE:|^Execution failed|^\* Where:|^Build file)' build-output.log | tail -20 | while IFS= read -r line; do
               echo "::error::${line//'%'/'%25'}"
             done
-            exit 1
-          }
+            exit "$result"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: dbsword-debug-apk
