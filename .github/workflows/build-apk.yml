@@ -15,7 +15,14 @@ jobs:
           java-version: '17'
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug testDebugUnitTest --no-daemon 2>&1 | tee build-output.log || {
+            tail -80 build-output.log | while IFS= read -r line; do
+              echo "::error::${line//'%'/'%25'}"
+            done
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: dbsword-debug-apk
