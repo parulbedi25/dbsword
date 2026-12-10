@@ -1,0 +1,5 @@
+const CACHE='dbsword-v1';
+const ASSETS=['./','./index.html','./css/style.css','./js/db.js','./js/editor.js','./js/app.js','./manifest.json','./assets/icon.svg'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(clients.claim())});
+self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});

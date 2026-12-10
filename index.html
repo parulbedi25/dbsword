@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DB Sword — SQL Editor & Database Client</title>
+<meta name="description" content="DB Sword: Connect to PostgreSQL, MySQL, SQLite, Redis, MongoDB, MariaDB, CockroachDB, ClickHouse & 12 databases. SQL editor, SSH tunnel, AI assistant.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="midnight">
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">⚔️</div>
+    <div>
+      <div class="brand-name">DB Sword</div>
+      <div class="brand-sub">SQL Editor & Database Client</div>
+    </div>
+    <span class="badge-free">FREE</span>
+  </div>
+
+  <div class="top-actions">
+    <button class="conn-pill" id="connPill" onclick="openConnections()">
+      <span class="dot dot-green" id="connDot"></span>
+      <span id="connPillText">Chinook SQLite</span>
+      <span class="chev">▾</span>
+    </button>
+    <button class="icon-btn" onclick="toggleTheme()" title="Theme">🎨</button>
+    <button class="icon-btn" onclick="openSettings()" title="Settings">⚙️</button>
+    <button class="run-btn" id="runBtn" onclick="runCurrentStatement()">▶ Run</button>
+  </div>
+</header>
+
+<!-- DB STRIP -->
+<div class="db-strip" id="dbStrip"></div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-section">
+      <div class="side-head"><span>🗄️ SCHEMA EXPLORER</span><button onclick="refreshSchema()" class="mini-btn">↻</button></div>
+      <div class="search-box"><input id="schemaSearch" placeholder="Search tables, columns..." oninput="renderSchema()"></div>
+      <div id="schemaTree" class="schema-tree"></div>
+    </div>
+
+    <div class="side-section">
+      <div class="side-head"><span>🔌 CONNECTIONS</span><button onclick="openConnectionEditor()" class="mini-btn">+ New</button></div>
+      <div id="connList" class="conn-list"></div>
+      <button class="paste-btn" onclick="pasteConnectionString()">📋 Paste Connection String</button>
+    </div>
+
+    <div class="side-section">
+      <div class="side-head"><span>✂️ SNIPPETS</span><button onclick="addSnippet()" class="mini-btn">+ Add</button></div>
+      <div id="snippetList" class="snippet-list"></div>
+    </div>
+
+    <div class="side-section ssh-box">
+      <div class="side-head"><span>🔐 SSH TUNNEL</span><span class="ssh-status" id="sshStatus">Off</span></div>
+      <p class="muted small">Reach private servers securely</p>
+      <button class="outline-btn" onclick="openSSH()">Configure SSH Tunnel →</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- Editor toolbar -->
+    <div class="editor-toolbar">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="query1">query1.sql</button>
+        <button class="tab" onclick="newTab()">+ New</button>
+      </div>
+      <div class="toolbar-actions">
+        <button onclick="runCurrentStatement()" class="tool-btn primary">▶ Run</button>
+        <button onclick="runAll()" class="tool-btn">▶▶ Run All</button>
+        <button onclick="formatSQL()" class="tool-btn">✨ Format</button>
+        <button onclick="explainSQL()" class="tool-btn">🤖 Explain</button>
+        <button onclick="fixSQL()" class="tool-btn">🩹 Fix</button>
+        <button onclick="copySQL()" class="tool-btn">📋</button>
+        <button onclick="toggleSidebar()" class="tool-btn mobile-only">☰</button>
+      </div>
+    </div>
+
+    <!-- Statement outline -->
+    <div class="stmt-bar">
+      <span class="stmt-label">Statement under cursor:</span>
+      <code id="stmtOutline">—</code>
+      <span class="stmt-hint">Run executes only this statement</span>
+    </div>
+
+    <!-- Editor -->
+    <div class="editor-wrap" id="editorWrap">
+      <div class="line-numbers" id="lineNumbers">1</div>
+      <div class="editor-area">
+        <pre class="highlight" id="highlight" aria-hidden="true"></pre>
+        <textarea id="editor" spellcheck="false" placeholder="-- Write SQL here...&#10;SELECT * FROM Artist LIMIT 10;"></textarea>
+        <div id="completion" class="completion hidden"></div>
+      </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="quick-bar">
+      <button onclick="insertSnippet('SELECT * FROM ')" class="chip">SELECT *</button>
+      <button onclick="insertSnippet('SELECT COUNT(*) FROM ')" class="chip">COUNT</button>
+      <button onclick="insertSnippet('JOIN ')" class="chip">JOIN</button>
+      <button onclick="insertSnippet('GROUP BY ')" class="chip">GROUP BY</button>
+      <button onclick="insertSnippet('ORDER BY ')" class="chip">ORDER BY</button>
+      <button onclick="insertSnippet('WHERE ')" class="chip">WHERE</button>
+      <button onclick="insertSnippet('LIMIT 10')" class="chip">LIMIT 10</button>
+      <span class="spacer"></span>
+      <span class="muted small" id="editorMeta">Ln 1, Col 1 • SQLite • UTF-8</span>
+    </div>
+
+    <!-- Results -->
+    <section class="results">
+      <div class="results-head">
+        <div class="results-tabs">
+          <button class="rtab active" onclick="switchResultTab('grid',this)">▦ Grid</button>
+          <button class="rtab" onclick="switchResultTab('json',this)">{} JSON</button>
+          <button class="rtab" onclick="switchResultTab('history',this)">🕘 History</button>
+          <button class="rtab" onclick="switchResultTab('ai',this)">🤖 AI</button>
+        </div>
+        <div class="results-meta" id="resultsMeta">Ready. Press ▶ Run or Ctrl+Enter</div>
+        <div class="export-actions">
+          <select id="exportFormat" class="export-select">
+            <option value="csv">CSV</option><option value="json">JSON</option><option value="tsv">TSV</option>
+            <option value="md">Markdown</option><option value="sql">SQL INSERT</option><option value="xls">Excel (.xls)</option>
+          </select>
+          <button onclick="exportResults()" class="tool-btn">⬇ Export</button>
+          <button onclick="copyResults()" class="tool-btn">📋 Copy</button>
+        </div>
+      </div>
+
+      <div id="panel-grid" class="panel active">
+        <div class="grid-tools">
+          <input id="gridFilter" placeholder="🔍 Filter rows..." oninput="renderGrid()">
+          <span id="gridCount" class="muted small"></span>
+          <span class="spacer"></span>
+          <label class="muted small"><input type="checkbox" id="limitRows" checked> Limit 1000 rows</label>
+        </div>
+        <div class="table-wrap" id="tableWrap">
+          <div class="empty-state">
+            <div class="empty-icon">⚔️</div>
+            <h3>Your results will appear here</h3>
+            <p>Run a query to see a fast, sortable grid. Try:</p>
+            <code>SELECT * FROM Artist LIMIT 10;</code>
+            <div class="empty-actions">
+              <button onclick="loadSampleQuery()" class="primary-btn">▶ Run Sample Query</button>
+              <button onclick="openLearn()" class="outline-btn">🎓 Learn SQL</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-json" class="panel"><pre id="jsonOut" class="json-out">[]</pre></div>
+      <div id="panel-history" class="panel"><div id="historyList" class="history-list"></div></div>
+      <div id="panel-ai" class="panel">
+        <div class="ai-panel">
+          <div class="ai-messages" id="aiMessages">
+            <div class="ai-msg bot"><b>DB Sword AI</b><p>Ask me to explain SQL, fix errors, or describe what you want in plain English. Try: <i>"Show all tracks longer than 5 minutes"</i></p></div>
+          </div>
+          <div class="ai-input-row">
+            <input id="aiInput" placeholder="Describe query, or ask to explain..." onkeydown="if(event.key==='Enter')sendAI()">
+            <button onclick="sendAI()" class="primary-btn">Send</button>
+          </div>
+          <div class="ai-quick">
+            <button onclick="aiQuick('explain')">Explain current SQL</button>
+            <button onclick="aiQuick('fix')">Fix error</button>
+            <button onclick="aiQuick('generate')">Generate from English</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav">
+  <button class="active" onclick="mobileNav('editor',this)"><span>✏️</span>Editor</button>
+  <button onclick="mobileNav('schema',this)"><span>🗄️</span>Schema</button>
+  <button onclick="mobileNav('connections',this)"><span>🔌</span>Connect</button>
+  <button onclick="mobileNav('ai',this)"><span>🤖</span>AI</button>
+  <button onclick="mobileNav('learn',this)"><span>🎓</span>Learn</button>
+</nav>
+
+<!-- MODALS -->
+<div class="modal-overlay hidden" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/db.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/app.js"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+</body>
+</html>
