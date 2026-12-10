@@ -62,7 +62,7 @@ class MainActivity : Activity() {
         root.addView(actions)
         editor = EditText(this).apply {
             setText("SELECT * FROM Artist LIMIT 10;")
-            setTextColor(foreground)
+            setTextColor(this@MainActivity.foreground)
             setHintTextColor(Color.LTGRAY)
             setBackgroundColor(Color.rgb(30, 41, 59))
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -212,7 +212,7 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
-    private fun label(value: String, size: Float) = TextView(this).apply { text = value; textSize = size; setTextColor(foreground) }
+    private fun label(value: String, size: Float) = TextView(this).apply { text = value; textSize = size; setTextColor(this@MainActivity.foreground) }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     override fun onDestroy() { worker.execute { try { remote?.close() } catch (_: Exception) { }; helper.close() }; worker.shutdown(); super.onDestroy() }
 }
