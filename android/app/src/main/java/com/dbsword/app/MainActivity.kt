@@ -44,7 +44,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
         }
         root.addView(label("DB Sword", 24f).apply { setTypeface(null, Typeface.BOLD) })
         root.addView(label("Native Kotlin • Free & ad-free", 13f))
