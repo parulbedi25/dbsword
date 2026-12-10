@@ -1,0 +1,50 @@
+name: Build native Android APK
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          set +e
+          ./gradlew assembleDebug testDebugUnitTest --no-daemon --stacktrace > build-output.log 2>&1
+          result=$?
+          tail -100 build-output.log
+          if [ "$result" -ne 0 ]; then
+            echo "::error::Gradle exit code $result"
+            grep -E '(^e: | error:|^Caused by:|^FAILURE:|^Execution failed|^Build file)' build-output.log | tail -20 | while IFS= read -r line; do
+              echo "::error::${line//'%'/'%25'}"
+            done
+            exit "$result"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dbsword-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Commit debug APK to this branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/arena/3b808b1b-dbsword'
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk dbsword-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dbsword-debug.apk
+          if git diff --cached --quiet; then
+            echo "APK unchanged"
+          else
+            git commit -m "Update debug APK [skip ci]"
+            git push origin HEAD:refs/heads/arena/3b808b1b-dbsword
+          fi
