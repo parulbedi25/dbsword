@@ -1,16 +1,17 @@
-// DB Sword - Database engine (SQLite via sql.js + simulated drivers for 12 DBs)
+// DB Sword - Database engine (SQLite via sql.js + simulated drivers)
+// 100% FREE & AD-FREE: every database, SSH tunnel, export, AI and theme is unlocked for everyone. No ads, no in-app purchases, no paywalls.
 const DATABASES = [
   {id:'postgres', name:'PostgreSQL', short:'PG', color:'#336791', port:5432, type:'sql', free:true, desc:'psql-style client, schemas, JSONB'},
   {id:'mysql', name:'MySQL', short:'My', color:'#00758f', port:3306, type:'sql', free:true, desc:'MySQL client on the go'},
   {id:'sqlite', name:'SQLite', short:'Sq', color:'#003b57', port:0, type:'sql', free:true, desc:'Offline editor & practice'},
-  {id:'mariadb', name:'MariaDB', short:'Ma', color:'#003545', port:3306, type:'sql', free:false, desc:'MariaDB compatible'},
-  {id:'cockroach', name:'CockroachDB', short:'Cr', color:'#6950fa', port:26257, type:'sql', free:false, desc:'Distributed SQL'},
-  {id:'clickhouse', name:'ClickHouse', short:'Ch', color:'#f9d949', port:8123, type:'sql', free:false, desc:'Analytics OLAP'},
-  {id:'redis', name:'Redis', short:'Re', color:'#d82c20', port:6379, type:'nosql', free:false, desc:'Redis commands + completion'},
-  {id:'mongodb', name:'MongoDB', short:'Mo', color:'#47a248', port:27017, type:'nosql', free:false, desc:'NoSQL document DB'},
-  {id:'mssql', name:'SQL Server', short:'Ms', color:'#cc2927', port:1433, type:'sql', free:false, desc:'Microsoft SQL Server'},
-  {id:'oracle', name:'Oracle', short:'Or', color:'#f80000', port:1521, type:'sql', free:false, desc:'Oracle Database'},
-  {id:'cassandra', name:'Cassandra', short:'Ca', color:'#1287a7', port:9042, type:'nosql', free:false, desc:'Wide-column NoSQL'},
+  {id:'mariadb', name:'MariaDB', short:'Ma', color:'#003545', port:3306, type:'sql', free:true, desc:'MariaDB compatible'},
+  {id:'cockroach', name:'CockroachDB', short:'Cr', color:'#6950fa', port:26257, type:'sql', free:true, desc:'Distributed SQL'},
+  {id:'clickhouse', name:'ClickHouse', short:'Ch', color:'#f9d949', port:8123, type:'sql', free:true, desc:'Analytics OLAP'},
+  {id:'redis', name:'Redis', short:'Re', color:'#d82c20', port:6379, type:'nosql', free:true, desc:'Redis commands + completion'},
+  {id:'mongodb', name:'MongoDB', short:'Mo', color:'#47a248', port:27017, type:'nosql', free:true, desc:'NoSQL document DB'},
+  {id:'mssql', name:'SQL Server', short:'Ms', color:'#cc2927', port:1433, type:'sql', free:true, desc:'Microsoft SQL Server'},
+  {id:'oracle', name:'Oracle', short:'Or', color:'#f80000', port:1521, type:'sql', free:true, desc:'Oracle Database'},
+  {id:'cassandra', name:'Cassandra', short:'Ca', color:'#1287a7', port:9042, type:'nosql', free:true, desc:'Wide-column NoSQL'},
   {id:'duckdb', name:'DuckDB', short:'Du', color:'#fff000', port:0, type:'sql', free:true, desc:'Embedded analytics'},
 ];
 
@@ -35,7 +36,7 @@ let snippets = JSON.parse(localStorage.getItem('dbsword_snippets')||'null') || [
 
 async function initSQLite(){
   if(sqliteReady) return;
-  const SQL = await initSqlJs({locateFile: f=>`https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${f}`});
+  const SQL = await initSqlJs({locateFile: f=>`vendor/sqljs/${f}`});
   sqlDB = new SQL.Database();
   seedChinook(sqlDB);
   sqliteReady = true;

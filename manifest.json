@@ -1,7 +1,7 @@
 {
   "name": "DB Sword — SQL Editor & Database Client",
   "short_name": "DB Sword",
-  "description": "Connect to PostgreSQL, MySQL, SQLite, Redis, MongoDB, MariaDB, CockroachDB, ClickHouse & 12 databases. SQL editor, SSH tunnel, AI assistant.",
+  "description": "Free, ad-free SQL editor with local SQLite and simulated database profiles.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

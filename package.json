@@ -1,16 +1,19 @@
 {
   "name": "dbsword",
   "version": "1.0.0",
-  "description": "DB Sword — SQL Editor & Database Client for Android (PWA + Capacitor)",
+  "description": "DB Sword — 100% free & ad-free SQL editor & database client for Android (PWA + Capacitor). SQLite and simulated database profiles. No ads, no purchases.",
   "type": "module",
   "scripts": {
     "dev": "npx serve . -l 3000",
-    "build:android": "npx cap sync android && npx cap open android",
-    "sync": "npx cap sync"
+    "sync:www": "bash scripts/sync-www.sh",
+    "sync": "npx cap sync android",
+    "build:android": "npm run sync:www && npx cap open android",
+    "build:apk": "npm run sync:www && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
-    "@capacitor/core": "^6.0.0",
     "@capacitor/android": "^6.0.0",
-    "@capacitor/cli": "^6.0.0"
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "sql.js": "1.8.0"
   }
 }

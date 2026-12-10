@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>DB Sword — SQL Editor & Database Client</title>
-<meta name="description" content="DB Sword: Connect to PostgreSQL, MySQL, SQLite, Redis, MongoDB, MariaDB, CockroachDB, ClickHouse & 12 databases. SQL editor, SSH tunnel, AI assistant.">
+<meta name="description" content="DB Sword: free, ad-free SQL editor with local SQLite and database client demos.">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.svg">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+<script src="vendor/sqljs/sql-wasm.js"></script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-theme="midnight">
@@ -22,7 +22,7 @@
       <div class="brand-name">DB Sword</div>
       <div class="brand-sub">SQL Editor & Database Client</div>
     </div>
-    <span class="badge-free">FREE</span>
+    <span class="badge-free">100% FREE • AD-FREE</span>
   </div>
 
   <div class="top-actions">
@@ -32,6 +32,7 @@
       <span class="chev">▾</span>
     </button>
     <button class="icon-btn" onclick="toggleTheme()" title="Theme">🎨</button>
+    <button class="icon-btn" onclick="openAbout()" title="About — free & ad-free">ℹ️</button>
     <button class="icon-btn" onclick="openSettings()" title="Settings">⚙️</button>
     <button class="run-btn" id="runBtn" onclick="runCurrentStatement()">▶ Run</button>
   </div>

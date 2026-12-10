@@ -8,7 +8,7 @@ function closeModal(){ document.getElementById('modalOverlay').classList.add('hi
 function renderDBStrip(){
   document.getElementById('dbStrip').innerHTML=DATABASES.map(d=>`
     <button class="db-chip ${getActiveConn().db===d.id?'active':''}" onclick="quickConnect('${d.id}')">
-      <span class="ic" style="background:${d.color}">${d.short}</span> ${d.name} ${d.free?'':'🔒'} <span class="muted">${d.port||'local'}</span>
+      <span class="ic" style="background:${d.color}">${d.short}</span> ${d.name} <span class="muted">${d.port||'local'}</span>
     </button>`).join('');
 }
 function quickConnect(dbId){
@@ -18,14 +18,14 @@ function quickConnect(dbId){
   let c=connections.find(x=>x.db===dbId);
   if(!c){ c={id:'c'+Date.now(), name:def.name+' Demo', db:dbId, host:'localhost', port:def.port, database:'demo', user:'', pass:'', ssh:false}; connections.push(c); saveConns(); }
   switchConnection(c.id);
-  toast(`Connected to ${def.name} (demo mode) — real driver via proxy in production`);
+  toast(`${def.name} demo selected — no server connection`);
 }
 function saveConns(){ localStorage.setItem('dbsword_conns',JSON.stringify(connections)); localStorage.setItem('dbsword_active',activeConnId); }
 function switchConnection(id){
   activeConnId=id; saveConns();
   const c=getActiveConn(); const def=getDBDef(c.db);
-  document.getElementById('connPillText').textContent=c.name;
-  document.getElementById('connDot').className='dot '+(c.host?'dot-green':'dot-gray');
+  document.getElementById('connPillText').textContent=c.name+(c.db==='sqlite'?'':' (demo)');
+  document.getElementById('connDot').className='dot '+(c.db==='sqlite'?'dot-green':'dot-gray');
   renderDBStrip(); renderConnList(); refreshSchema(); syncEditor();
   // set editor hint per DB
   if(c.db==='redis') editor.value='GET user:1\nKEYS *\nINFO';
@@ -189,13 +189,13 @@ function aiQuick(kind){ if(kind==='explain') explainSQL(); else if(kind==='fix')
 
 // Modals
 function openConnections(){
-  openModal(`<h2>🔌 Connections</h2><p class="sub">Save unlimited connections. Passwords encrypted on device.</p>
-  <div class="db-grid">${DATABASES.map(d=>`<button class="db-card" onclick="quickConnect('${d.id}');closeModal()"><b>${d.name}</b><div class="muted small">${d.desc}</div><div class="small">Port ${d.port||'local'} ${d.free?'• Free':'• Pro'}</div></button>`).join('')}</div>
+  openModal(`<h2>🔌 Connections</h2><p class="sub">Save demo connection profiles. Remote databases and SSH are simulated; do not enter real credentials.</p>
+  <div class="db-grid">${DATABASES.map(d=>`<button class="db-card" onclick="quickConnect('${d.id}');closeModal()"><b>${d.name}</b><div class="muted small">${d.desc}</div><div class="small">Port ${d.port||'local'} • Free ✓</div></button>`).join('')}</div>
   <div class="modal-actions"><button class="outline-btn" style="width:auto" onclick="closeModal()">Close</button><button class="primary-btn" onclick="openConnectionEditor()">+ New Connection</button></div>`);
 }
 function openConnectionEditor(prefill){
   const p=prefill||{};
-  openModal(`<h2>New Connection</h2><p class="sub">Fill details or paste a connection string below.</p>
+  openModal(`<h2>New Connection</h2><p class="sub">Demo profiles only. Do not enter real credentials; remote connections are not implemented.</p>
   <div class="field full"><label>PASTE CONNECTION STRING</label><input id="f_connstr" placeholder="postgresql://user:pass@host:5432/db" value="${p.connstr||''}"></div>
   <div class="form-grid" style="margin-top:10px">
     <div class="field"><label>NAME</label><input id="f_name" value="${p.name||''}" placeholder="My Postgres"></div>
@@ -204,13 +204,13 @@ function openConnectionEditor(prefill){
     <div class="field"><label>PORT</label><input id="f_port" type="number" value="${p.port||5432}"></div>
     <div class="field"><label>DATABASE</label><input id="f_database" value="${p.database||'postgres'}"></div>
     <div class="field"><label>USER</label><input id="f_user" value="${p.user||''}"></div>
-    <div class="field full"><label>PASSWORD (encrypted on device)</label><input id="f_pass" type="password" value="${p.pass||''}"></div>
+
     <div class="field full"><label><input type="checkbox" id="f_ssh"> Use SSH Tunnel</label></div>
   </div>
   <div class="modal-actions"><button class="outline-btn" style="width:auto" onclick="closeModal()">Cancel</button><button class="primary-btn" onclick="saveConnection()">Save & Connect</button></div>`);
   document.getElementById('f_connstr').addEventListener('input',e=>{
     const parsed=parseConnectionString(e.target.value);
-    if(parsed){ if(parsed.db) document.getElementById('f_db').value=parsed.db; if(parsed.host) document.getElementById('f_host').value=parsed.host; if(parsed.port) document.getElementById('f_port').value=parsed.port; if(parsed.database) document.getElementById('f_database').value=parsed.database; if(parsed.user) document.getElementById('f_user').value=parsed.user; if(parsed.pass) document.getElementById('f_pass').value=parsed.pass; if(parsed.name) document.getElementById('f_name').value=parsed.name; }
+    if(parsed){ if(parsed.db) document.getElementById('f_db').value=parsed.db; if(parsed.host) document.getElementById('f_host').value=parsed.host; if(parsed.port) document.getElementById('f_port').value=parsed.port; if(parsed.database) document.getElementById('f_database').value=parsed.database; if(parsed.user) document.getElementById('f_user').value=parsed.user; if(parsed.name) document.getElementById('f_name').value=parsed.name; }
   });
 }
 function saveConnection(){
@@ -224,11 +224,11 @@ function saveConnection(){
     port:+document.getElementById('f_port').value||5432,
     database:document.getElementById('f_database').value,
     user:document.getElementById('f_user').value,
-    pass:document.getElementById('f_pass').value,
+    pass:'',
     ssh:document.getElementById('f_ssh').checked
   };
-  if(parsed) Object.assign(c,parsed);
-  connections.push(c); saveConns(); closeModal(); switchConnection(c.id); toast('Connection saved 🔒');
+  if(parsed) Object.assign(c,parsed, {pass:''});
+  connections.push(c); saveConns(); closeModal(); switchConnection(c.id); toast('Demo profile saved');
 }
 function pasteConnectionString(){
   const s=prompt('Paste connection string:\npostgresql://user:pass@host:5432/db\nmysql://root:pass@host/db\nredis://:pass@host:6379/0\nmongodb://user:pass@host/db');
@@ -238,28 +238,37 @@ function pasteConnectionString(){
   openConnectionEditor({...parsed, connstr:s});
 }
 function openSSH(){
-  openModal(`<h2>🔐 SSH Tunnel</h2><p class="sub">Reach private servers. Host key verification protects you.</p>
+  openModal(`<h2>🔐 SSH Tunnel</h2><p class="sub">Demo only. No tunnel or host-key verification is implemented. Do not enter credentials.</p>
   <div class="form-grid">
     <div class="field"><label>SSH HOST</label><input id="s_host" placeholder="bastion.example.com"></div>
     <div class="field"><label>SSH PORT</label><input id="s_port" type="number" value="22"></div>
     <div class="field"><label>SSH USER</label><input id="s_user" placeholder="ubuntu"></div>
     <div class="field"><label>AUTH</label><select id="s_auth"><option value="password">Password</option><option value="key">Private Key</option></select></div>
-    <div class="field full"><label>PASSWORD / PRIVATE KEY</label><textarea id="s_key" rows="4" placeholder="Password or -----BEGIN OPENSSH PRIVATE KEY-----"></textarea></div>
+    <div class="field full"><label>PASSWORD / PRIVATE KEY (disabled)</label><textarea id="s_key" disabled rows="4" placeholder="Not supported"></textarea></div>
     <div class="field full"><label><input type="checkbox" id="s_verify" checked> Verify host key (recommended)</label></div>
     <div class="field full"><label>LOCAL FORWARD</label><input id="s_forward" value="localhost:5433 → db:5432"></div>
   </div>
-  <div class="modal-actions"><button class="outline-btn" style="width:auto" onclick="closeModal()">Cancel</button><button class="primary-btn" onclick="testSSH()">Test & Connect Tunnel</button></div>`);
+  <div class="modal-actions"><button class="outline-btn" style="width:auto" onclick="closeModal()">Cancel</button><button class="primary-btn" onclick="closeModal()">Dismiss</button></div>`);
 }
 function testSSH(){
-  const host=document.getElementById('s_host').value||'bastion.example.com';
-  document.getElementById('sshStatus').textContent='Connecting...';
-  setTimeout(()=>{
-    document.getElementById('sshStatus').textContent='On • '+host; document.getElementById('sshStatus').classList.add('on');
-    closeModal(); toast('SSH tunnel established 🔐 (demo) — host key verified ✓');
-  },900);
+  toast('SSH tunnels are not implemented');
+}
+function openAbout(){
+  openModal(`<h2>⚔️ DB Sword</h2><p class="sub">SQL Editor & Database Client for Android</p>
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px">
+    <b>100% Free • Ad-Free • No In-App Purchases</b>
+    <p class="muted small" style="margin-top:6px">Available features are free and ad-free. SQLite runs locally; other database profiles and SSH are demos, not real connections.</p>
+  </div>
+  <div class="learn-grid">
+    <div class="learn-card"><h4>🗄️ 12 Databases</h4><p class="muted small">PostgreSQL, MySQL, SQLite, MariaDB, CockroachDB, ClickHouse, Redis, MongoDB, SQL Server, Oracle, Cassandra, DuckDB</p></div>
+    <div class="learn-card"><h4>🔐 SSH Tunnel</h4><p class="muted small">Demo interface only; no tunnel or host-key verification</p></div>
+    <div class="learn-card"><h4>🤖 AI Assistant</h4><p class="muted small">Explain, fix errors, generate SQL from English — offline, no API key</p></div>
+    <div class="learn-card"><h4>⬇ Export</h4><p class="muted small">CSV, JSON, TSV, Markdown, SQL INSERT, Excel</p></div>
+  </div>
+  <div class="modal-actions"><button class="primary-btn" onclick="closeModal()">Start Querying</button></div>`);
 }
 function openSettings(){
-  openModal(`<h2>⚙️ Settings</h2><p class="sub">Themes, fonts & editor preferences — free for everyone.</p>
+  openModal(`<h2>⚙️ Settings</h2><p class="sub">Themes, fonts & editor preferences — all free, no ads.</p>
   <div class="field"><label>THEME</label><select id="set_theme" onchange="setTheme(this.value)"><option value="midnight">Midnight (dark)</option><option value="light">Light</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="sunset">Sunset</option></select></div>
   <div class="field" style="margin-top:10px"><label>FONT SIZE: <span id="fsVal">14px</span></label><input type="range" min="11" max="20" value="14" oninput="setFontSize(this.value)"></div>
   <div class="field" style="margin-top:10px"><label>FONT</label><select onchange="setFontFamily(this.value)"><option value="ui-monospace,monospace">Monospace</option><option value="Inter,system-ui">Inter</option><option value="Georgia,serif">Serif</option></select></div>
